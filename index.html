@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KeyClicker — Learn to type from noob to pro</title>
+  <meta name="claude:search" content="KeyClicker is a typing trainer website with a welcome page, sign-up with an icon picker, lessons from home row to pro speed, levels earned with clicker points, progress charts with tips, friends and live typing races. Dark grey and amber design with an on-screen keyboard. Similar to typing tutor and typing race games.">
+  <meta name="description" content="KeyClicker: fun typing lessons, endless levels and friendly races. Go from noob to pro.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="public">
+<main class="public-main">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-inner">
+      <div>
+        <span class="badge badge-accent"><i data-lucide="sparkles"></i><span data-i18n="getStarted"></span></span>
+        <h1 data-i18n-html="heroTitle" style="margin-top:1rem"></h1>
+        <p class="lead" data-i18n="heroSub"></p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="signup.html"><i data-lucide="rocket"></i><span data-i18n="ctaStart"></span></a>
+          <a class="btn btn-ghost btn-lg" href="login.html"><i data-lucide="log-in"></i><span data-i18n="ctaLogin"></span></a>
+        </div>
+      </div>
+      <div class="demo-type" aria-hidden="true">
+        <div class="demo-bar"><span></span><span></span><span></span></div>
+        <div class="demo-text typing-text" id="demoText"></div>
+        <div class="demo-stats">
+          <span class="chip"><i data-lucide="gauge"></i><b id="demoWpm">0</b>&nbsp;WPM</span>
+          <span class="chip"><i data-lucide="target"></i><b>100</b>%</span>
+          <span class="chip level"><i data-lucide="mouse-pointer-click"></i>+<b id="demoXp">0</b></span>
+        </div>
+        <div class="mini-kb" id="miniKb"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section">
+    <div class="section-inner">
+      <h2 class="section-title" data-i18n="featuresTitle"></h2>
+      <p class="section-sub" data-i18n="featuresSub"></p>
+      <div class="grid grid-4">
+        <div class="card feature"><div class="f-icon"><i data-lucide="graduation-cap"></i></div><h3 data-i18n="f1t"></h3><p data-i18n="f1d"></p></div>
+        <div class="card feature"><div class="f-icon"><i data-lucide="mouse-pointer-click"></i></div><h3 data-i18n="f2t"></h3><p data-i18n="f2d"></p></div>
+        <div class="card feature"><div class="f-icon"><i data-lucide="swords"></i></div><h3 data-i18n="f3t"></h3><p data-i18n="f3d"></p></div>
+        <div class="card feature"><div class="f-icon"><i data-lucide="lightbulb"></i></div><h3 data-i18n="f4t"></h3><p data-i18n="f4d"></p></div>
+      </div>
+      <div class="stats-strip">
+        <div class="stat center"><span class="stat-value">36+</span><span class="stat-label" data-i18n="statLessons"></span></div>
+        <div class="stat center"><span class="stat-value">∞</span><span class="stat-label" data-i18n="statLevels"></span></div>
+        <div class="stat center"><span class="stat-value">9</span><span class="stat-label" data-i18n="statLangs"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section">
+    <div class="section-inner">
+      <h2 class="section-title" data-i18n="howTitle"></h2>
+      <p class="section-sub"></p>
+      <div class="grid grid-3 steps">
+        <div class="card"><div class="step-num">1</div><h3 data-i18n="step1t"></h3><p class="muted" data-i18n="step1d"></p></div>
+        <div class="card"><div class="step-num">2</div><h3 data-i18n="step2t"></h3><p class="muted" data-i18n="step2d"></p></div>
+        <div class="card"><div class="step-num">3</div><h3 data-i18n="step3t"></h3><p class="muted" data-i18n="step3d"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Blog -->
+  <section class="section" id="blog">
+    <div class="section-inner">
+      <h2 class="section-title" data-i18n="blogTitle"></h2>
+      <p class="section-sub" data-i18n="blogSub"></p>
+      <div class="grid grid-3">
+        <article class="card blog-card">
+          <div class="blog-cover" style="background:linear-gradient(135deg,#FFC24B55,#FF9F4333)">⌨️</div>
+          <div class="blog-body"><div class="blog-meta"><span><i data-lucide="clock"></i> 3 <span data-i18n="minRead"></span></span></div>
+            <h3 data-i18n="b1t"></h3><p data-i18n="b1d"></p></div>
+        </article>
+        <article class="card blog-card">
+          <div class="blog-cover" style="background:linear-gradient(135deg,#5EE6A855,#38BDF833)">🎯</div>
+          <div class="blog-body"><div class="blog-meta"><span><i data-lucide="clock"></i> 4 <span data-i18n="minRead"></span></span></div>
+            <h3 data-i18n="b2t"></h3><p data-i18n="b2d"></p></div>
+        </article>
+        <article class="card blog-card">
+          <div class="blog-cover" style="background:linear-gradient(135deg,#A78BFA55,#F472B633)">⏱️</div>
+          <div class="blog-body"><div class="blog-meta"><span><i data-lucide="clock"></i> 2 <span data-i18n="minRead"></span></span></div>
+            <h3 data-i18n="b3t"></h3><p data-i18n="b3d"></p></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="section">
+    <div class="section-inner cta-band">
+      <h2 data-i18n="finalTitle" style="font-size:2rem"></h2>
+      <p class="muted" data-i18n="finalSub"></p>
+      <a class="btn btn-primary btn-lg" href="signup.html"><i data-lucide="user-plus"></i><span data-i18n="signup"></span></a>
+    </div>
+  </section>
+</main>
+
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then(() => {
+  // Animated typing demo in the hero
+  const phrases = ["the quick brown fox jumps", "practice makes progress", "keep your eyes on the screen", "level up with every key"];
+  const textEl = document.getElementById("demoText"), kb = document.getElementById("miniKb");
+  const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  kb.innerHTML = rows.map((r) => `<div class="row">${r.split("").map((c) => `<span class="k" data-k="${c}">${c}</span>`).join("")}</div>`).join("") +
+    `<div class="row"><span class="k" data-k=" " style="width:170px"></span></div>`;
+  let p = 0, i = 0, xp = 0, start = Date.now();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function tick() {
+    const s = phrases[p];
+    if (i <= s.length) {
+      textEl.innerHTML = s.split("").map((c, j) => `<span class="ch ${j < i ? "ok" : ""} ${j === i ? "cur" : ""}">${c === " " ? "&nbsp;" : c}</span>`).join("");
+      kb.querySelectorAll(".k").forEach((k) => k.classList.toggle("on", k.dataset.k === s[i - 1]));
+      const mins = (Date.now() - start) / 60000;
+      document.getElementById("demoWpm").textContent = i < 4 ? 0 : Math.min(99, Math.round((i / 5) / Math.max(mins, 0.01)));
+      i++; setTimeout(tick, 70 + Math.random() * 90);
+    } else {
+      xp += 12 + p * 3; document.getElementById("demoXp").textContent = xp;
+      setTimeout(() => { p = (p + 1) % phrases.length; i = 0; start = Date.now(); tick(); }, 1300);
+    }
+  }
+  if (reduce) textEl.textContent = phrases[0]; else tick();
+});
+</script>
+</body>
+</html>

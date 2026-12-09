@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .wallet { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 24%, var(--surface)), var(--surface)); }
+    .wallet .wallet-amt { font-size: 2.2rem; font-weight: 900; color: var(--accent); display: flex; align-items: center; gap: .4rem; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .9rem; }
+    .item { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    .item .preview { height: 110px; display: grid; place-items: center; font-size: 3rem; background: var(--bg-deep); position: relative; }
+    .item .preview .emojis { font-size: 1.6rem; letter-spacing: .2rem; }
+    .item .body { padding: .9rem 1rem 1rem; display: flex; flex-direction: column; gap: .45rem; flex: 1; }
+    .item .name { font-weight: 800; }
+    .item .desc { font-size: .82rem; color: var(--muted); flex: 1; }
+    .item.owned { border-color: color-mix(in srgb, var(--good) 50%, transparent); }
+    .owned-tag { position: absolute; top: .5rem; right: .5rem; }
+    .shop-section { margin-top: 1.6rem; }
+    .shop-section h2 { display: flex; align-items: center; gap: .5rem; }
+  </style>
+</head>
+<body data-layout="app" data-page="shop">
+<main class="page">
+  <div class="page-head">
+    <div><h1><i data-lucide="shopping-bag"></i><span data-i18n="shopTitle"></span></h1><p class="muted" data-i18n="shopSub"></p></div>
+  </div>
+  <div class="card wallet">
+    <div><div class="small muted" data-i18n="spendable"></div><div class="wallet-amt"><i data-lucide="mouse-pointer-click"></i><span id="bal">0</span></div></div>
+    <p class="muted small" style="flex:1;min-width:220px;margin:0" data-i18n="shopNote"></p>
+  </div>
+  <div id="sections"></div>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then(() => {
+  const esc = KCUI.esc, G = KCGame, $ = (id) => document.getElementById(id);
+  const SECTIONS = [
+    { type: "icons", icon: "smile", title: "shopIcons", desc: "shopIconsDesc" },
+    { type: "car", icon: "car", title: "shopCars", desc: "shopCarsDesc" },
+    { type: "theme", icon: "palette", title: "shopThemes", desc: "shopThemesDesc" },
+    { type: "distraction", icon: "party-popper", title: "shopDistractions", desc: "shopDistractionsDesc" }
+  ];
+
+  function render() {
+    const p = KCUI.profile, bal = G.balance(p);
+    $("bal").textContent = bal.toLocaleString();
+    const carNow = KCUI.prefs.car || "";
+    const themeNow = (KCUI.store.get("kc_theme") || "").toLowerCase();
+    $("sections").innerHTML = SECTIONS.map((sec) => `
+      <section class="shop-section">
+        <h2><i data-lucide="${sec.icon}"></i>${esc(t(sec.title))}</h2>
+        <p class="muted small">${esc(t(sec.desc))}</p>
+        <div class="shop-grid">${G.SHOP.filter((i) => i.type === sec.type).map((i) => {
+          const own = G.owns(p, i.id);
+          let preview = i.icon;
+          if (i.type === "icons" || i.type === "distraction") preview = `<span class="emojis">${i.emojis.join("")}</span>`;
+          if (i.type === "theme") preview = `<span style="width:100%;height:100%;display:grid;place-items:center;background:${i.bg}">${i.icon}</span>`;
+          let btn;
+          if (!own) btn = `<button class="btn ${bal >= i.price ? "btn-primary" : "btn-soft"} btn-sm" data-buy="${i.id}" ${bal >= i.price ? "" : "disabled"}><i data-lucide="${bal >= i.price ? "shopping-cart" : "lock"}"></i>${i.price.toLocaleString()}</button>`;
+          else if (i.type === "car") btn = carNow === i.id ? `<button class="btn btn-ghost btn-sm" data-unequip="car"><i data-lucide="check"></i>${esc(t("equipped"))}</button>` : `<button class="btn btn-primary btn-sm" data-equip="${i.id}"><i data-lucide="sparkles"></i>${esc(t("equip"))}</button>`;
+          else if (i.type === "theme") btn = themeNow === i.bg.toLowerCase() ? `<span class="badge"><i data-lucide="check"></i>${esc(t("equipped"))}</span>` : `<button class="btn btn-primary btn-sm" data-equip="${i.id}"><i data-lucide="sparkles"></i>${esc(t("equip"))}</button>`;
+          else if (i.type === "icons") btn = `<a class="btn btn-soft btn-sm" href="settings.html"><i data-lucide="image"></i>${esc(t("changeIcon"))}</a>`;
+          else btn = `<span class="badge"><i data-lucide="check"></i>${esc(t("active"))}</span>`;
+          return `<div class="item ${own ? "owned" : ""}">
+            <div class="preview">${preview}${own ? `<span class="badge owned-tag" style="background:var(--good);color:#06291a"><i data-lucide="check"></i>${esc(t("owned"))}</span>` : ""}</div>
+            <div class="body"><div class="name">${esc(t("item_" + i.id))}</div><div class="desc">${esc(t(sec.desc + "Short"))}</div><div>${btn}</div></div>
+          </div>`;
+        }).join("")}</div>
+      </section>`).join("");
+    KCUI.icons();
+  }
+
+  $("sections").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    try {
+      if (b.dataset.buy) {
+        const i = G.item(b.dataset.buy);
+        const yes = await KCUI.modal({ title: t("buyTitle"), icon: "shopping-cart", confirm: t("buy"),
+          body: esc(t("buyConfirm", { item: t("item_" + i.id), n: i.price.toLocaleString() })) });
+        if (!yes) return;
+        KCUI.profile = await KCApi.buyItem(i.id);
+        KCUI.sound("done"); KCUI.toast(t("bought", { item: esc(t("item_" + i.id)) }));
+        if (i.type === "car") await KCUI.setPref("car", i.id);
+      }
+      if (b.dataset.equip) {
+        const i = G.item(b.dataset.equip);
+        if (i.type === "car") await KCUI.setPref("car", i.id);
+        if (i.type === "theme") { KCUI.applyTheme(i.bg); KCUI.profile = await KCApi.updateProfile({ theme: i.bg }); }
+        KCUI.toast(t("saved"));
+      }
+      if (b.dataset.unequip) await KCUI.setPref("car", "");
+    } catch (ex) { KCUI.toast(esc(KCUI.errText(ex)), "bad"); }
+    render();
+  });
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create account — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="public">
+<main class="auth-wrap">
+  <!-- Step 1: the form -->
+  <div class="card auth-card wide" id="stepForm">
+    <div class="auth-head">
+      <div class="auth-icon"><i data-lucide="user-plus"></i></div>
+      <h1 data-i18n="signupTitle"></h1>
+      <p class="muted" data-i18n="signupSub"></p>
+    </div>
+    <div class="form-error" id="err" hidden></div>
+    <form id="form" novalidate>
+      <div class="grid grid-2" style="gap:0 1.2rem">
+        <div>
+          <div class="field">
+            <label for="username" data-i18n="username"></label>
+            <div class="input-wrap"><i data-lucide="at-sign"></i><input class="input" id="username" autocomplete="username" maxlength="20" required></div>
+            <div class="small muted" id="userHint"></div>
+          </div>
+          <div class="field">
+            <label for="email" data-i18n="email"></label>
+            <div class="input-wrap"><i data-lucide="mail"></i><input class="input" id="email" type="email" autocomplete="email" required></div>
+          </div>
+          <div class="field">
+            <label for="password" data-i18n="password"></label>
+            <div class="input-wrap"><i data-lucide="lock"></i><input class="input" id="password" type="password" autocomplete="new-password" required>
+              <button type="button" class="toggle-pw" data-i18n-aria="showPassword"><i data-lucide="eye"></i></button></div>
+          </div>
+          <div class="field">
+            <label for="password2" data-i18n="confirmPassword"></label>
+            <div class="input-wrap"><i data-lucide="lock-keyhole"></i><input class="input" id="password2" type="password" autocomplete="new-password" required></div>
+          </div>
+        </div>
+        <div>
+          <div class="field"><label data-i18n="chooseIcon"></label></div>
+          <div id="picker"></div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit" style="margin-top:1.2rem"><i data-lucide="sparkles"></i><span data-i18n="createAccount"></span></button>
+    </form>
+    <p class="auth-alt"><span data-i18n="haveAccount"></span> <a href="login.html" data-i18n="login"></a></p>
+  </div>
+
+  <!-- Step 2: check your email -->
+  <div class="card auth-card center" id="stepEmail" hidden>
+    <div class="auth-head">
+      <div class="auth-icon"><i data-lucide="mail-check"></i></div>
+      <h1 data-i18n="checkEmailTitle"></h1>
+      <p class="muted" id="checkBody"></p>
+    </div>
+    <div class="form-ok" id="resentMsg" hidden data-i18n="resent"></div>
+    <div style="display:flex;flex-direction:column;gap:.6rem">
+      <button class="btn btn-soft" id="resend" type="button"><i data-lucide="refresh-cw"></i><span data-i18n="resend"></span></button>
+      <button class="btn btn-primary" id="demoConfirm" type="button" hidden><i data-lucide="mouse-pointer-click"></i><span data-i18n="demoConfirm"></span></button>
+      <a class="btn btn-ghost" href="login.html"><i data-lucide="log-in"></i><span data-i18n="backToLogin"></span></a>
+    </div>
+  </div>
+</main>
+
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/auth-common.js"></script>
+<script>
+KCUI.boot().then((user) => {
+  if (user) { location.replace("dashboard.html"); return; }
+  const form = document.getElementById("form"), errEl = document.getElementById("err");
+  const picker = KCUI.avatarPicker(document.getElementById("picker"));
+  KCPwMeter(form.password);
+
+  // Live username check
+  const hint = document.getElementById("userHint"); let timer;
+  form.username.addEventListener("input", () => {
+    clearTimeout(timer);
+    const v = form.username.value.trim();
+    if (!v) { hint.textContent = ""; return; }
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(v)) { hint.innerHTML = "✗ " + KCUI.esc(t("errUsername")); return; }
+    timer = setTimeout(async () => {
+      try { hint.innerHTML = (await KCApi.usernameAvailable(v)) ? "✓ @" + KCUI.esc(v) : "✗ " + KCUI.esc(t("errUsernameTaken")); } catch (e) { hint.textContent = ""; }
+    }, 350);
+  });
+
+  let email = "";
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); errEl.hidden = true;
+    const username = form.username.value.trim(); email = form.email.value.trim();
+    const pw = form.password.value, pw2 = form.password2.value;
+    const fail = (key) => { errEl.textContent = t(key); errEl.hidden = false; errEl.scrollIntoView({ block: "center", behavior: "smooth" }); };
+    if (!username || !email || !pw || !pw2) return fail("errRequired");
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return fail("errUsername");
+    if (pw.length < 8) return fail("errPasswordShort");
+    if (pw !== pw2) return fail("errPasswordMatch");
+    const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
+    try {
+      const res = await KCApi.signUp({ username, email, password: pw, avatar: picker.get() });
+      picker.stop();
+      if (!res.needsConfirm) { location.href = "dashboard.html"; return; }
+      document.getElementById("stepForm").hidden = true;
+      document.getElementById("stepEmail").hidden = false;
+      document.getElementById("checkBody").innerHTML = t("checkEmailBody", { email: "<b>" + KCUI.esc(email) + "</b>" });
+      if (KCApi.mode === "demo") document.getElementById("demoConfirm").hidden = false;
+    } catch (ex) {
+      errEl.textContent = KCUI.errText(ex); errEl.hidden = false; btn.disabled = false;
+    }
+  });
+
+  document.getElementById("resend").addEventListener("click", async (e) => {
+    e.currentTarget.disabled = true;
+    try { await KCApi.resendConfirmation(email); document.getElementById("resentMsg").hidden = false; } catch (ex) { KCUI.toast(KCUI.esc(KCUI.errText(ex)), "bad"); }
+    setTimeout(() => (e.target.closest("button").disabled = false), 30000);
+  });
+  document.getElementById("demoConfirm").addEventListener("click", async () => {
+    await KCApi.demoConfirm(email);
+    location.href = "dashboard.html";
+  });
+});
+</script>
+</body>
+</html>

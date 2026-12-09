@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forgot password — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="public">
+<main class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head">
+      <div class="auth-icon"><i data-lucide="key-round"></i></div>
+      <h1 data-i18n="forgotTitle"></h1>
+      <p class="muted" data-i18n="forgotSub"></p>
+    </div>
+    <div class="form-error" id="err" hidden></div>
+    <div class="form-ok" id="ok" hidden></div>
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="identifier" data-i18n="usernameOrEmail"></label>
+        <div class="input-wrap"><i data-lucide="mail"></i><input class="input" id="identifier" autocomplete="email" required></div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit"><i data-lucide="send"></i><span data-i18n="sendLink"></span></button>
+    </form>
+    <p class="auth-alt"><a href="login.html"><i data-lucide="arrow-left"></i> <span data-i18n="backToLogin"></span></a></p>
+  </div>
+</main>
+
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then(() => {
+  const form = document.getElementById("form"), errEl = document.getElementById("err"), ok = document.getElementById("ok");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); errEl.hidden = true; ok.hidden = true;
+    const id = form.identifier.value.trim();
+    if (!id) { errEl.textContent = t("errRequired"); errEl.hidden = false; return; }
+    const btn = form.querySelector("button"); btn.disabled = true;
+    try {
+      await KCApi.requestPasswordReset(id);
+      ok.innerHTML = KCUI.esc(t("linkSent")) + (KCApi.mode === "demo" ? ` <br><a href="reset.html">Demo: open the reset link →</a>` : "");
+      ok.hidden = false;
+    } catch (ex) { errEl.textContent = KCUI.errText(ex); errEl.hidden = false; }
+    setTimeout(() => (btn.disabled = false), 15000);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="app" data-page="settings">
+<main class="page" style="max-width:860px">
+  <div class="page-head">
+    <div><h1><i data-lucide="settings"></i><span data-i18n="settingsTitle"></span></h1><p class="muted" data-i18n="settingsSub"></p></div>
+  </div>
+
+  <!-- Account -->
+  <section class="card settings-section">
+    <h2><i data-lucide="user-cog"></i><span data-i18n="account"></span></h2>
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.4rem;flex-wrap:wrap">
+      <span id="avatarNow"></span>
+      <div><div style="font-weight:700" data-i18n="profileIcon"></div>
+        <button class="btn btn-soft btn-sm" id="changeIcon" type="button" style="margin-top:.4rem"><i data-lucide="image"></i><span data-i18n="changeIcon"></span></button></div>
+    </div>
+    <div id="iconBox" hidden style="margin-bottom:1.4rem">
+      <div id="picker"></div>
+      <div style="display:flex;gap:.5rem;margin-top:.8rem"><button class="btn btn-primary btn-sm" id="saveIcon" type="button"><i data-lucide="save"></i><span data-i18n="save"></span></button>
+        <button class="btn btn-ghost btn-sm" id="cancelIcon" type="button"><span data-i18n="cancel"></span></button></div>
+    </div>
+    <form class="settings-row" id="fUser" style="margin-bottom:1rem">
+      <div class="field"><label for="username" data-i18n="changeUsername"></label>
+        <div class="input-wrap"><i data-lucide="at-sign"></i><input class="input" id="username" maxlength="20" autocomplete="username"></div></div>
+      <button class="btn btn-primary" type="submit"><i data-lucide="save"></i><span data-i18n="save"></span></button>
+    </form>
+    <form class="settings-row" id="fEmail" style="margin-bottom:1rem">
+      <div class="field"><label for="email" data-i18n="changeEmail"></label>
+        <div class="input-wrap"><i data-lucide="mail"></i><input class="input" id="email" type="email" autocomplete="email"></div></div>
+      <button class="btn btn-primary" type="submit"><i data-lucide="save"></i><span data-i18n="save"></span></button>
+    </form>
+    <form class="settings-row" id="fPass">
+      <div class="field"><label for="pw1" data-i18n="changePassword"></label>
+        <div class="input-wrap"><i data-lucide="lock"></i><input class="input" id="pw1" type="password" autocomplete="new-password"></div></div>
+      <div class="field"><label for="pw2" data-i18n="confirmPassword"></label>
+        <div class="input-wrap"><i data-lucide="lock-keyhole"></i><input class="input" id="pw2" type="password" autocomplete="new-password"></div></div>
+      <button class="btn btn-primary" type="submit"><i data-lucide="save"></i><span data-i18n="save"></span></button>
+    </form>
+  </section>
+
+  <!-- Language -->
+  <section class="card settings-section">
+    <h2><i data-lucide="languages"></i><span data-i18n="language"></span></h2>
+    <select id="lang" style="max-width:320px"></select>
+  </section>
+
+  <!-- Theme -->
+  <section class="card settings-section">
+    <h2><i data-lucide="palette"></i><span data-i18n="theme"></span></h2>
+    <p class="muted small" data-i18n="themeHint"></p>
+    <div class="theme-grid" id="themes"></div>
+    <div style="display:flex;align-items:center;gap:.8rem;margin-top:1rem;flex-wrap:wrap">
+      <label for="custom" style="font-weight:600" data-i18n="themeCustom"></label>
+      <input type="color" id="custom" style="width:52px;height:38px;border:0;background:none;cursor:pointer">
+      <button class="btn btn-primary btn-sm" id="saveTheme" type="button"><i data-lucide="save"></i><span data-i18n="save"></span></button>
+    </div>
+  </section>
+
+  <!-- Preferences -->
+  <section class="card settings-section">
+    <h2><i data-lucide="sliders-horizontal"></i><span data-i18n="prefsTitle"></span></h2>
+    <div id="prefs"></div>
+  </section>
+
+  <!-- Notifications & privacy -->
+  <section class="card settings-section">
+    <h2><i data-lucide="bell"></i><span data-i18n="notifSection"></span></h2>
+    <div id="notifPrefs"></div>
+  </section>
+
+  <!-- Account actions -->
+  <section class="card settings-section danger-card">
+    <h2><i data-lucide="shield-alert"></i><span data-i18n="dangerZone"></span></h2>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+      <button class="btn btn-soft" id="logout" type="button"><i data-lucide="log-out"></i><span data-i18n="logout"></span></button>
+      <button class="btn btn-danger" id="delete" type="button"><i data-lucide="trash-2"></i><span data-i18n="deleteAccount"></span></button>
+    </div>
+    <p class="muted" style="margin:1.2rem 0 0"><i data-lucide="life-buoy"></i> <span data-i18n="contactUs"></span> <a id="mail"></a></p>
+  </section>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then((p) => {
+  const esc = KCUI.esc, $ = (id) => document.getElementById(id);
+  const ok = () => KCUI.toast(t("saved"));
+  const bad = (e) => KCUI.toast(esc(KCUI.errText(e)), "bad");
+  const showAvatar = () => ($("avatarNow").innerHTML = KCUI.avatarHTML(KCUI.profile.avatar, "lg"));
+  showAvatar();
+  $("username").value = p.username; $("email").value = p.email || "";
+  $("mail").href = "mailto:" + KC_CONFIG.SUPPORT_EMAIL; $("mail").textContent = KC_CONFIG.SUPPORT_EMAIL;
+
+  // icon
+  let picker;
+  $("changeIcon").onclick = () => { $("iconBox").hidden = false; picker = KCUI.avatarPicker($("picker"), KCUI.profile.avatar, KCGame.ownedEmojis(KCUI.profile)); };
+  $("cancelIcon").onclick = () => { picker && picker.stop(); $("iconBox").hidden = true; };
+  $("saveIcon").onclick = async () => {
+    try { KCUI.profile = await KCApi.updateProfile({ avatar: picker.get() }); picker.stop(); $("iconBox").hidden = true; showAvatar(); KCUI.renderUserBits(); ok(); } catch (e) { bad(e); }
+  };
+
+  // username / email / password
+  $("fUser").onsubmit = async (e) => {
+    e.preventDefault();
+    const v = $("username").value.trim(); if (v === KCUI.profile.username) return;
+    try { KCUI.profile = await KCApi.updateProfile({ username: v }); KCUI.renderUserBits(); ok(); } catch (ex) { bad(ex); }
+  };
+  $("fEmail").onsubmit = async (e) => {
+    e.preventDefault();
+    const v = $("email").value.trim(); if (!v || v === p.email) return;
+    let pw = "";
+    if (KCApi.mode === "live") {
+      pw = await KCUI.modal({ title: t("changeEmail"), body: esc(t("enterPasswordToChangeEmail")), icon: "lock", confirm: t("save"), input: "password" });
+      if (!pw) return;
+    }
+    try { await KCApi.updateEmail(v, pw); KCUI.toast(KCApi.mode === "live" ? t("emailChangeSent") : t("saved"), "info"); } catch (ex) { bad(ex); }
+  };
+  if (KCApi.mode === "live") {
+    // Appwrite changes passwords through a secure email link
+    $("fPass").innerHTML = `<div class="field"><label>${esc(t("changePassword"))}</label><span class="muted small">${esc(t("passwordEmailSent").replace(/^We emailed you/, "We'll email you"))}</span></div>
+      <button class="btn btn-primary" type="submit"><i data-lucide="send"></i>${esc(t("sendLink"))}</button>`;
+    KCUI.icons();
+    $("fPass").onsubmit = async (e) => {
+      e.preventDefault();
+      try { await KCApi.updatePassword(); KCUI.toast(t("passwordEmailSent"), "info"); } catch (ex) { bad(ex); }
+    };
+  } else $("fPass").onsubmit = async (e) => {
+    e.preventDefault();
+    const a = $("pw1").value, b = $("pw2").value;
+    if (a.length < 8) return KCUI.toast(t("errPasswordShort"), "bad");
+    if (a !== b) return KCUI.toast(t("errPasswordMatch"), "bad");
+    try {
+      const r = await KCApi.updatePassword(a); $("pw1").value = $("pw2").value = "";
+      if (r && r.emailed) KCUI.toast(t("passwordEmailSent"), "info"); else ok();
+    } catch (ex) { bad(ex); }
+  };
+
+  // language
+  $("lang").innerHTML = KC_LANGS.map((l) => `<option value="${l.code}" ${l.code === KC_getLang() ? "selected" : ""}>${l.flag} ${esc(l.name)}${l.code === "en" ? "" : " — " + l.en}</option>`).join("");
+  $("lang").onchange = () => KCUI.setLang($("lang").value);
+
+  // theme
+  let chosen = KCUI.store.get("kc_theme") || p.theme || "#4C4A53";
+  const renderThemes = () => {
+    const light = (bg) => { const n = parseInt(bg.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
+    const owned = KCGame.SHOP.filter((i) => i.type === "theme" && KCGame.owns(KCUI.profile, i.id)).map((i) => ({ name: t("item_" + i.id), bg: i.bg }));
+    $("themes").innerHTML = KCUI.THEMES.concat(owned).map((th) => `<button type="button" class="theme-swatch ${th.bg.toLowerCase() === chosen.toLowerCase() ? "selected" : ""}" data-bg="${th.bg}" style="background:${th.bg};color:${light(th.bg) ? "#1D1B22" : "#F5F3FA"}">
+      ${esc(th.name)}<span class="sw-dots"><i style="background:${th.bg};border:1px solid #8884"></i><i style="background:#FFC24B"></i><i style="background:${light(th.bg) ? "#1D1B22" : "#F5F3FA"}"></i></span></button>`).join("");
+    $("custom").value = chosen;
+  };
+  renderThemes();
+  $("themes").onclick = (e) => { const b = e.target.closest("[data-bg]"); if (!b) return; chosen = b.dataset.bg; KCUI.applyTheme(chosen); renderThemes(); };
+  $("custom").oninput = () => { chosen = $("custom").value; KCUI.applyTheme(chosen); renderThemes(); };
+  $("saveTheme").onclick = async () => { try { KCUI.profile = await KCApi.updateProfile({ theme: chosen }); ok(); } catch (e) { bad(e); } };
+
+  // preferences
+  const P = KCUI.prefs;
+  const toggle = (key, icon, title, hint, checked) => `<div class="pref-row"><div class="pref-text"><b><i data-lucide="${icon}"></i>${esc(t(title))}</b><span>${esc(t(hint))}</span></div>
+    <label class="toggle"><input type="checkbox" data-pref="${key}" ${checked ? "checked" : ""}><span class="tg"></span></label></div>`;
+  const seg = (key, icon, title, hint, opts, cur) => `<div class="pref-row"><div class="pref-text"><b><i data-lucide="${icon}"></i>${esc(t(title))}</b><span>${esc(t(hint))}</span></div>
+    <div class="seg" data-seg="${key}">${opts.map(([v, label]) => `<button type="button" data-v="${v}" class="${v === cur ? "active" : ""}">${esc(label)}</button>`).join("")}</div></div>`;
+  $("prefs").innerHTML =
+    toggle("sound", "volume-2", "soundEffects", "soundHint", P.sound) +
+    `<div class="pref-row"><div class="pref-text"><b><i data-lucide="keyboard"></i>${esc(t("kbLayout"))}</b><span>${esc(t("kbLayoutHint"))}</span></div>
+      <select data-pref="layout">${[["qwerty", "QWERTY"], ["azerty", "AZERTY"], ["qwertz", "QWERTZ"], ["dvorak", "Dvorak"]].map(([v, l]) => `<option value="${v}" ${v === P.layout ? "selected" : ""}>${l}</option>`).join("")}</select></div>` +
+    seg("fontSize", "type", "fontSize", "fontSizeHint", [["s", t("fontS")], ["m", t("fontM")], ["l", t("fontL")], ["xl", t("fontXL")]], P.fontSize) +
+    `<div class="pref-row" style="padding-top:0;border-bottom:1px solid var(--border)"><div class="typing-text" style="flex:1;background:var(--bg-deep);border-radius:10px;padding:.6rem 1rem"><span class="ch ok">The quick</span> <span class="ch">brown fox</span></div></div>` +
+    toggle("liveWpm", "gauge", "liveWpm", "liveWpmHint", P.liveWpm) +
+    toggle("reduceMotion", "pause-circle", "reduceMotion", "reduceMotionHint", P.reduceMotion);
+  $("notifPrefs").innerHTML =
+    `<p class="muted small">${esc(t("notifHint"))}</p>` +
+    toggle("notifFriends", "user-plus", "notifFriendReq", "", P.notifFriends) +
+    toggle("notifChallenges", "swords", "notifChallenges", "", P.notifChallenges) +
+    seg("allowFR", "shield", "friendReqWho", "friendReqHint", [["1", t("frEveryone")], ["0", t("frNobody")]], p.allow_friend_requests === false ? "0" : "1");
+  KCUI.icons();
+  document.querySelectorAll("[data-pref]").forEach((el) => el.addEventListener("change", async () => {
+    await KCUI.setPref(el.dataset.pref, el.type === "checkbox" ? el.checked : el.value);
+    if (el.dataset.pref.startsWith("notif")) KCUI.refreshNotifications();
+    if (el.dataset.pref === "sound" && el.checked) KCUI.sound("done");
+    ok();
+  }));
+  document.querySelectorAll("[data-seg]").forEach((g) => g.addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    g.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+    try {
+      if (g.dataset.seg === "allowFR") KCUI.profile = await KCApi.updateProfile({ allow_friend_requests: b.dataset.v === "1" });
+      else await KCUI.setPref(g.dataset.seg, b.dataset.v);
+      ok();
+    } catch (ex) { bad(ex); }
+  }));
+
+  // logout / delete
+  $("logout").onclick = async () => { await KCApi.signOut(); location.href = "index.html"; };
+  $("delete").onclick = async () => {
+    const yes = await KCUI.modal({ title: t("deleteAccount"), body: esc(t("deleteConfirm")), icon: "trash-2", confirm: t("deleteAccount"), danger: true, input: "DELETE" });
+    if (!yes) return;
+    try { await KCApi.deleteAccount(); KCUI.toast(t("deleted")); setTimeout(() => (location.href = "index.html"), 900); } catch (e) { bad(e); }
+  };
+});
+</script>
+</body>
+</html>

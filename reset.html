@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose a new password — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="public" data-hide-auth="1">
+<main class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head">
+      <div class="auth-icon"><i data-lucide="shield-check"></i></div>
+      <h1 data-i18n="resetTitle"></h1>
+    </div>
+    <div class="form-error" id="err" hidden></div>
+    <div class="form-ok" id="ok" hidden data-i18n="passwordUpdated"></div>
+    <p class="center muted" id="wait" data-i18n="loading"></p>
+    <form id="form" novalidate hidden>
+      <div class="field">
+        <label for="password" data-i18n="newPassword"></label>
+        <div class="input-wrap"><i data-lucide="lock"></i><input class="input" id="password" type="password" autocomplete="new-password" required>
+          <button type="button" class="toggle-pw" data-i18n-aria="showPassword"><i data-lucide="eye"></i></button></div>
+      </div>
+      <div class="field">
+        <label for="password2" data-i18n="confirmPassword"></label>
+        <div class="input-wrap"><i data-lucide="lock-keyhole"></i><input class="input" id="password2" type="password" autocomplete="new-password" required></div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit"><i data-lucide="save"></i><span data-i18n="savePassword"></span></button>
+    </form>
+    <p class="auth-alt"><a href="forgot.html" id="again" hidden data-i18n="sendLink"></a></p>
+  </div>
+</main>
+
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/auth-common.js"></script>
+<script>
+KCUI.boot().then(async () => {
+  const form = document.getElementById("form"), errEl = document.getElementById("err");
+  const valid = await KCApi.waitForRecovery();
+  document.getElementById("wait").hidden = true;
+  if (!valid) { errEl.textContent = t("resetInvalid"); errEl.hidden = false; document.getElementById("again").hidden = false; return; }
+  form.hidden = false; KCPwMeter(form.password);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); errEl.hidden = true;
+    const pw = form.password.value, pw2 = form.password2.value;
+    if (pw.length < 8) { errEl.textContent = t("errPasswordShort"); errEl.hidden = false; return; }
+    if (pw !== pw2) { errEl.textContent = t("errPasswordMatch"); errEl.hidden = false; return; }
+    const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
+    try {
+      const r = await KCApi.updatePassword(pw);
+      form.hidden = true; const okEl = document.getElementById("ok"); okEl.hidden = false;
+      if (r && r.reset) okEl.textContent = t("passwordUpdatedLogin");
+      setTimeout(() => (location.href = r && r.reset ? "login.html" : "dashboard.html"), 1800);
+    } catch (ex) { errEl.textContent = KCUI.errText(ex); errEl.hidden = false; btn.disabled = false; }
+  });
+});
+</script>
+</body>
+</html>

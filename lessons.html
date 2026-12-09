@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lessons — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="app" data-page="lessons">
+<main class="page">
+  <div class="page-head">
+    <div><h1><i data-lucide="graduation-cap"></i><span data-i18n="lessonsTitle"></span></h1><p class="muted" data-i18n="lessonsSub"></p></div>
+    <a class="btn btn-primary" id="continueBtn" href="#"><i data-lucide="play"></i><span></span></a>
+  </div>
+  <div id="stages"></div>
+  <div class="center"><button class="btn btn-soft" id="more" type="button"><i data-lucide="plus"></i><span data-i18n="showMore"></span></button></div>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then(async (p) => {
+  const esc = KCUI.esc, G = KCGame;
+  const results = await KCApi.getResults(500);
+  const best = {};
+  results.forEach((r) => {
+    const b = best[r.lesson_index];
+    if (!b || r.wpm * r.accuracy > b.wpm * b.accuracy) best[r.lesson_index] = r;
+  });
+  const done = p.lessons_completed;
+  let shown = Math.max(G.FIXED_COUNT + 6, done + 6);
+
+  const cont = document.getElementById("continueBtn");
+  cont.href = "lesson.html?n=" + done;
+  cont.querySelector("span").textContent = t("continueLesson", { n: done + 1 });
+
+  function stars(i) {
+    const r = best[i]; if (!r || !r.passed) return "";
+    const m = G.lessonMeta(i);
+    const n = 1 + (r.accuracy >= 96 ? 1 : 0) + (r.accuracy >= 98 && r.wpm >= m.targetWpm + 5 ? 1 : 0);
+    return "★".repeat(n) + "☆".repeat(3 - n);
+  }
+  function render() {
+    const groups = {};
+    for (let i = 0; i < shown; i++) { const m = G.lessonMeta(i); (groups[m.stage] = groups[m.stage] || []).push(m); }
+    document.getElementById("stages").innerHTML = G.STAGES.filter((s) => groups[s.key]).map((s) => `
+      <section class="stage">
+        <div class="stage-head"><div class="stage-icon">${s.icon}</div><h2>${esc(t(s.key))}</h2>
+          <span class="badge">${groups[s.key].filter((m) => m.index < done).length}/${s.key === "stageLegend" ? "∞" : groups[s.key].length}</span></div>
+        <div class="lesson-grid">
+          ${groups[s.key].map((m) => {
+            const state = m.index < done ? "done" : m.index === done ? "current" : "locked";
+            return `<a class="lesson-tile ${state}" href="lesson.html?n=${m.index}" ${state === "locked" ? 'aria-disabled="true" tabindex="-1"' : ""}>
+              <span class="lt-num"><span>${esc(t("lesson"))} ${m.index + 1}</span>${state === "done" ? '<i data-lucide="check-circle-2"></i>' : state === "locked" ? '<i data-lucide="lock"></i>' : '<i data-lucide="play-circle"></i>'}</span>
+              <span class="lt-title">${esc(m.title)}</span>
+              <span class="lt-keys">${m.keys ? esc(m.keys.split("").join(" ")) : (m.targetWpm ? m.targetWpm + " " + esc(t("wpm")) : "&nbsp;")}</span>
+              <span class="stars">${stars(m.index) || "&nbsp;"}</span>
+            </a>`;
+          }).join("")}
+        </div>
+      </section>`).join("");
+    KCUI.icons();
+  }
+  render();
+  document.getElementById("more").addEventListener("click", () => { shown += 12; render(); });
+});
+</script>
+</body>
+</html>

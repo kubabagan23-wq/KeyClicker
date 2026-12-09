@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="public">
+<main class="public-main">
+  <section class="section">
+    <div class="section-inner" style="max-width:760px">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem">
+          <img src="assets/favicon.svg" alt="" width="64" height="64">
+          <h1 style="margin:0" data-i18n="aboutTitle"></h1>
+        </div>
+        <p data-i18n="aboutBody1"></p>
+        <p data-i18n="aboutBody2"></p>
+        <div class="grid grid-3" style="margin:1.5rem 0">
+          <div class="stat card" style="box-shadow:none;background:var(--bg-deep)"><span class="stat-label"><i data-lucide="graduation-cap"></i><span data-i18n="lessons"></span></span><span class="stat-value">36+</span></div>
+          <div class="stat card" style="box-shadow:none;background:var(--bg-deep)"><span class="stat-label"><i data-lucide="trending-up"></i><span data-i18n="level"></span></span><span class="stat-value">∞</span></div>
+          <div class="stat card" style="box-shadow:none;background:var(--bg-deep)"><span class="stat-label"><i data-lucide="languages"></i><span data-i18n="language"></span></span><span class="stat-value">9</span></div>
+        </div>
+        <p data-i18n="aboutBody3"></p>
+        <a class="btn btn-primary" id="mail"><i data-lucide="mail"></i><span id="mailText"></span></a>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then(() => {
+  const m = document.getElementById("mail");
+  m.href = "mailto:" + KC_CONFIG.SUPPORT_EMAIL;
+  document.getElementById("mailText").textContent = KC_CONFIG.SUPPORT_EMAIL;
+});
+</script>
+</body>
+</html>

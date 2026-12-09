@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="app" data-page="dashboard">
+<main class="page" id="page">
+  <p class="muted" data-i18n="loading"></p>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then(async (p) => {
+  const esc = KCUI.esc, G = KCGame;
+  const results = await KCApi.getResults(200);
+  const li = G.levelInfo(p.clickers), title = G.titleFor(li.level);
+  const next = G.lessonMeta(p.lessons_completed);
+  const passed = results.filter((r) => r.passed);
+  const avgAcc = results.length ? Math.round(results.slice(0, 20).reduce((s, r) => s + Number(r.accuracy), 0) / Math.min(20, results.length)) : 0;
+  const U = KC_CONFIG.UNLOCKS;
+  const unlocks = [
+    { lvl: U.competitions, key: "unlockComp", icon: "trophy", href: "competitions.html" },
+    { lvl: U.distractions, key: "unlockDistract", icon: "party-popper", href: "competitions.html" }
+  ];
+
+  document.getElementById("page").innerHTML = `
+    <div class="card welcome-card">
+      ${KCUI.avatarHTML(p.avatar, "lg")}
+      <div class="wc-main">
+        <h1 style="margin:0 0 .2rem">${esc(t("welcomeBack", { name: p.username }))}</h1>
+        <p class="muted" style="margin:0 0 .8rem">${esc(t("dashSub"))} <span class="badge">${title.icon} ${esc(t(title.key))}</span></p>
+        <div class="progress-bar" style="max-width:420px"><span style="width:${li.pct}%"></span></div>
+        <div class="small muted" style="margin-top:.35rem">${esc(t("toNextLevel", { n: li.toNext, l: li.level + 1 }))}</div>
+      </div>
+      <div class="level-ring" style="--p:${li.pct}"><div><small>${esc(t("level"))}</small><b>${li.level}</b></div></div>
+    </div>
+
+    <div class="grid grid-4" style="margin-top:1.1rem">
+      <div class="card stat"><span class="stat-label"><i data-lucide="mouse-pointer-click"></i>${esc(t("totalClickers"))}</span><span class="stat-value">${p.clickers.toLocaleString()}</span></div>
+      <div class="card stat"><span class="stat-label"><i data-lucide="gauge"></i>${esc(t("bestWpm"))}</span><span class="stat-value">${p.best_wpm}</span></div>
+      <div class="card stat"><span class="stat-label"><i data-lucide="calendar-check"></i>${esc(t("dailyStreak"))}</span><span class="stat-value">${G.dailyStreak(p)} <span class="small muted">${esc(t(G.dailyStreak(p) === 1 ? "dayShortOne" : "daysShort"))}</span></span>
+        <span class="small" style="color:${G.practicedToday(p) ? "var(--good)" : "var(--muted)"}">${esc(G.practicedToday(p) ? t("practicedToday") : t("practiceToKeep"))}</span></div>
+      <div class="card stat"><span class="stat-label"><i data-lucide="book-check"></i>${esc(t("lessonsDone"))}</span><span class="stat-value">${p.lessons_completed}</span></div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:1.1rem">
+      <div class="card">
+        <h2><i data-lucide="play-circle"></i>${esc(t("quickLinks"))}</h2>
+        <a class="lesson-tile current" href="lesson.html?n=${next.index}" style="margin-bottom:.8rem">
+          <span class="lt-num"><span>${next.icon} ${esc(t(next.stage))} · ${esc(t("lesson"))} ${next.index + 1}</span><i data-lucide="arrow-right"></i></span>
+          <span class="lt-title">${esc(next.title)}</span>
+          ${next.keys ? `<span class="lt-keys">${esc(next.keys.split("").join(" "))}</span>` : ""}
+        </a>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <a class="btn btn-primary" href="lesson.html?n=${next.index}"><i data-lucide="play"></i>${esc(t("continueLesson", { n: next.index + 1 }))}</a>
+          <a class="btn btn-ghost" href="lessons.html"><i data-lucide="list"></i>${esc(t("backToLessons"))}</a>
+        </div>
+        <h3 style="margin-top:1.6rem"><i data-lucide="lock-open"></i>${esc(t("unlocks"))}</h3>
+        <ul class="unlock-list">
+          ${unlocks.map((u) => `<li class="${li.level >= u.lvl ? "done" : ""}">
+            <i data-lucide="${u.icon}"></i>${esc(t(u.key))}
+            <span class="u-lvl badge ${li.level >= u.lvl ? "badge-accent" : ""}">${li.level >= u.lvl ? `<i data-lucide="check"></i>${esc(t("unlocked"))}` : `<i data-lucide="lock"></i>${esc(t("level"))} ${u.lvl}`}</span></li>`).join("")}
+        </ul>
+      </div>
+      <div class="card">
+        <h2><i data-lucide="activity"></i>${esc(t("recentActivity"))}</h2>
+        ${results.length ? `<ul class="activity">${results.slice(0, 7).map((r) => `
+          <li>${r.passed ? '<i data-lucide="check-circle-2" style="color:var(--good)"></i>' : '<i data-lucide="rotate-ccw" style="color:var(--muted)"></i>'}
+            <span style="flex:1"><b>${esc(t("lesson"))} ${r.lesson_index + 1}</b> · ${r.wpm} ${esc(t("wpm"))} · ${Math.round(r.accuracy)}%</span>
+            <span class="badge"><i data-lucide="mouse-pointer-click"></i>+${r.clickers_earned}</span>
+            <span class="small muted hide-sm">${esc(KCUI.timeAgo(r.created_at))}</span></li>`).join("")}</ul>`
+          : `<div class="empty"><i data-lucide="keyboard"></i>${esc(t("noActivity"))}</div>`}
+        <div style="display:flex;gap:.6rem;margin-top:1rem;flex-wrap:wrap">
+          <a class="btn btn-soft btn-sm" href="progress.html"><i data-lucide="chart-line"></i>${esc(t("progress"))}</a>
+          <a class="btn btn-soft btn-sm" href="friends.html"><i data-lucide="users"></i>${esc(t("friends"))}</a>
+          <a class="btn btn-soft btn-sm" href="competitions.html"><i data-lucide="trophy"></i>${esc(t("competitions"))}</a>
+        </div>
+      </div>
+    </div>`;
+  KCUI.icons();
+});
+</script>
+</body>
+</html>

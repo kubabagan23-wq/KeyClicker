@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typing tests — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="app" data-page="tests">
+<main class="page">
+  <div class="page-head">
+    <div><h1><i data-lucide="timer"></i><span data-i18n="testsTitle"></span></h1><p class="muted" data-i18n="testsSub"></p></div>
+  </div>
+
+  <h2 class="small muted" style="text-transform:uppercase;letter-spacing:.06em" data-i18n="timedTests"></h2>
+  <div class="mode-grid" id="timeModes"></div>
+  <h2 class="small muted" style="text-transform:uppercase;letter-spacing:.06em;margin-top:1.2rem" data-i18n="pageTests"></h2>
+  <div class="mode-grid" id="pageModes"></div>
+
+  <div id="play" style="margin-top:1.5rem" hidden>
+    <div class="live-stats" style="align-items:center">
+      <span class="timer-big" id="clock">1:00</span>
+      <span class="chip" id="wpmChip"><i data-lucide="gauge"></i><b id="sWpm">0</b>&nbsp;<span data-i18n="wpm"></span></span>
+      <span class="chip"><i data-lucide="target"></i><b id="sAcc">100</b>%</span>
+      <span class="chip" style="flex:1;min-width:140px"><span class="progress-bar" style="flex:1"><span id="sBar" style="width:0%"></span></span></span>
+      <button class="btn btn-ghost btn-sm" id="restart" type="button"><i data-lucide="rotate-ccw"></i><span data-i18n="restart"></span></button>
+      <button class="btn btn-soft btn-sm" id="finishNow" type="button" hidden><i data-lucide="flag"></i><span data-i18n="finishNow"></span></button>
+    </div>
+    <div class="typing-box test" id="box">
+      <div class="typing-text"></div>
+      <div class="typing-overlay" id="hint"><div><i data-lucide="keyboard" style="width:34px;height:34px"></i><br><span data-i18n="testStartHint"></span></div></div>
+    </div>
+  </div>
+
+  <div class="card result-card" id="result" style="margin-top:1.5rem" hidden></div>
+
+  <div class="card" style="margin-top:1.5rem">
+    <h2><i data-lucide="history"></i><span data-i18n="recentTests"></span></h2>
+    <div id="history"></div>
+  </div>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/typer.js"></script>
+<script>
+KCUI.boot().then(async () => {
+  const esc = KCUI.esc, G = KCGame, $ = (id) => document.getElementById(id);
+  let tests = await KCApi.getTests(100);
+  let mode = null, typer = null, clockIv = null;
+
+  const label = (m) => (m.kind === "time" ? t("minTest", { n: m.minutes }) : t(m.pages === 1 ? "pageTest1" : "pageTestN", { n: m.pages }));
+  const fmt = (sec) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, "0")}`;
+
+  function renderModes() {
+    const best = {};
+    tests.forEach((r) => { if (!best[r.mode] || r.wpm > best[r.mode].wpm) best[r.mode] = r; });
+    const card = (m) => `<button type="button" class="mode-card ${mode && mode.id === m.id ? "active" : ""}" data-mode="${m.id}">
+      <span class="mc-title"><i data-lucide="${m.icon}"></i>${esc(label(m))}</span>
+      <span class="mc-best">${best[m.id] ? `${esc(t("best"))}: ${best[m.id].wpm} ${esc(t("wpm"))} · ${Math.round(best[m.id].accuracy)}%` : esc(t("notTried"))}</span></button>`;
+    $("timeModes").innerHTML = G.TEST_MODES.filter((m) => m.kind === "time").map(card).join("");
+    $("pageModes").innerHTML = G.TEST_MODES.filter((m) => m.kind === "page").map(card).join("");
+    KCUI.icons();
+  }
+  function renderHistory() {
+    $("history").innerHTML = tests.length ? `<ul class="activity">${tests.slice(0, 10).map((r) => {
+      const m = G.TEST_MODES.find((x) => x.id === r.mode);
+      return `<li><i data-lucide="${m ? m.icon : "timer"}"></i><span style="flex:1"><b>${esc(m ? label(m) : r.mode)}</b> · ${r.wpm} ${esc(t("wpm"))} · ${Math.round(r.accuracy)}%</span>
+        <span class="badge"><i data-lucide="mouse-pointer-click"></i>+${r.clickers_earned}</span><span class="small muted hide-sm">${esc(KCUI.timeAgo(r.created_at))}</span></li>`;
+    }).join("")}</ul>` : `<div class="empty"><i data-lucide="timer"></i>${esc(t("noTests"))}</div>`;
+    KCUI.icons();
+  }
+
+  function start(m) {
+    mode = m; renderModes();
+    clearInterval(clockIv);
+    $("result").hidden = true; $("play").hidden = false; $("hint").hidden = false;
+    $("wpmChip").hidden = !KCUI.prefs.liveWpm;
+    $("finishNow").hidden = m.kind === "time";
+    $("sWpm").textContent = "0"; $("sAcc").textContent = "100"; $("sBar").style.width = "0%";
+    $("clock").textContent = m.kind === "time" ? fmt(m.minutes * 60) : "0:00";
+    if (typer) typer.destroy();
+    $("box").querySelector(".typing-text").innerHTML = "";
+    $("box").querySelector(".typing-text").scrollTop = 0;
+    let started = 0;
+    typer = KCTyper($("box"), G.testText(m), {
+      onProgress: (s) => {
+        $("hint").hidden = true; $("sAcc").textContent = s.accuracy; $("sWpm").textContent = s.wpm;
+        if (m.kind === "page") $("sBar").style.width = Math.round(s.pct * 100) + "%";
+        if (!started) {
+          started = Date.now();
+          clockIv = setInterval(() => {
+            const el = (Date.now() - started) / 1000;
+            if (m.kind === "time") {
+              const left = m.minutes * 60 - el;
+              $("clock").textContent = fmt(left); $("sBar").style.width = Math.min(100, (el / (m.minutes * 60)) * 100) + "%";
+              if (left <= 0) typer.stop();
+            } else $("clock").textContent = fmt(el);
+            $("sWpm").textContent = typer.stats().wpm;
+          }, 200);
+        }
+      },
+      onEscape: () => start(m),
+      onFinish: finish
+    });
+    typer.focus();
+    $("play").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function finish(s) {
+    clearInterval(clockIv);
+    const duration = Math.max(1, Math.round(s.duration));
+    let earned = 0;
+    const before = G.levelInfo(KCUI.profile.clickers).level;
+    try {
+      const res = await KCApi.saveTest({ mode: mode.id, wpm: s.wpm, accuracy: s.accuracy, duration, chars: s.index, keyErrors: s.keyErrors });
+      earned = res.earned; KCUI.profile = res.profile; KCUI.renderUserBits();
+      const after = G.levelInfo(KCUI.profile.clickers).level; if (after > before) KCUI.levelUp(after);
+    } catch (e) { KCUI.toast(esc(KCUI.errText(e)), "bad"); }
+    tests = await KCApi.getTests(100);
+    $("play").hidden = true;
+    const r = $("result"); r.hidden = false;
+    r.innerHTML = `<div class="big-icon">⏱️</div><h2 style="justify-content:center">${esc(label(mode))}</h2>
+      <span class="badge badge-accent" style="font-size:1rem;padding:.4rem .9rem"><i data-lucide="mouse-pointer-click"></i>${esc(t("earned", { n: earned }))}</span>
+      <div class="result-stats">
+        <div class="stat"><span class="stat-label"><i data-lucide="gauge"></i>${esc(t("wpm"))}</span><span class="stat-value">${s.wpm}</span></div>
+        <div class="stat"><span class="stat-label"><i data-lucide="target"></i>${esc(t("accuracy"))}</span><span class="stat-value">${s.accuracy}%</span></div>
+        <div class="stat"><span class="stat-label"><i data-lucide="timer"></i>${esc(t("time"))}</span><span class="stat-value">${KCUI.fmtTime(duration)}</span></div>
+        <div class="stat"><span class="stat-label"><i data-lucide="type"></i>${esc(t("charsTyped"))}</span><span class="stat-value">${s.index}</span></div>
+      </div>
+      <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary" id="again" type="button"><i data-lucide="rotate-ccw"></i>${esc(t("tryAgain"))}</button>
+        <a class="btn btn-soft" href="progress.html"><i data-lucide="chart-line"></i>${esc(t("progress"))}</a></div>`;
+    KCUI.icons(); renderModes(); renderHistory();
+    $("again").onclick = () => start(mode);
+  }
+
+  document.querySelector("main").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]"); if (b) start(G.TEST_MODES.find((m) => m.id === b.dataset.mode));
+  });
+  $("restart").onclick = () => start(mode);
+  $("finishNow").onclick = () => typer && typer.stop();
+  renderModes(); renderHistory();
+});
+</script>
+</body>
+</html>

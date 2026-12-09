@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Achievements — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .8rem; }
+    .ach { display: flex; gap: .9rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1rem; }
+    .ach .ach-icon { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 1.8rem; background: var(--bg-deep); flex-shrink: 0; }
+    .ach.done { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)); }
+    .ach.done .ach-icon { background: var(--accent); }
+    .ach:not(.done) .ach-icon { filter: grayscale(1); opacity: .55; }
+    .ach .ach-main { flex: 1; min-width: 0; }
+    .ach .ach-title { font-weight: 700; line-height: 1.3; }
+    .ach .ach-sub { font-size: .78rem; color: var(--muted); margin-top: .35rem; }
+  </style>
+</head>
+<body data-layout="app" data-page="achievements">
+<main class="page">
+  <div class="page-head">
+    <div><h1><i data-lucide="award"></i><span data-i18n="achievementsTitle"></span></h1><p class="muted" data-i18n="achievementsSub"></p></div>
+    <span class="badge badge-accent" id="count" style="font-size:1rem;padding:.45rem 1rem"></span>
+  </div>
+  <div class="grid grid-3" id="streaks" style="margin-bottom:1.2rem"></div>
+  <div class="ach-grid" id="list"></div>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then(async (p) => {
+  const esc = KCUI.esc, G = KCGame, $ = (id) => document.getElementById(id);
+  const [results, tests, friendships] = await Promise.all([KCApi.getResults(500), KCApi.getTests(200), KCApi.getFriendships()]);
+  const perfect = results.concat(tests).filter((r) => Number(r.accuracy) >= 100).length;
+  const friends = friendships.filter((f) => f.status === "accepted").length;
+  const stats = G.statsFrom(p, { perfect, friends });
+
+  $("streaks").innerHTML = [
+    ["calendar-check", t("dailyStreak"), tDays(G.dailyStreak(p))],
+    ["calendar-range", t("bestDailyStreak"), tDays(p.best_daily_streak || 0)],
+    ["trophy", t("bestStreak"), tWins(p.best_streak || 0)]
+  ].map(([i, l, v]) => `<div class="card stat"><span class="stat-label"><i data-lucide="${i}"></i>${esc(l)}</span><span class="stat-value">${esc(v)}</span></div>`).join("");
+
+  let done = 0;
+  const items = G.ACHIEVEMENTS.map((a) => {
+    const cur = Math.min(a.get(stats), a.n), ok = cur >= a.n; if (ok) done++;
+    return { a, cur, ok };
+  }).sort((x, y) => (y.ok - x.ok) || (y.cur / y.a.n - x.cur / x.a.n));
+  $("count").textContent = `🏅 ${done} / ${G.ACHIEVEMENTS.length}`;
+  $("list").innerHTML = items.map(({ a, cur, ok }) => `
+    <div class="ach ${ok ? "done" : ""}">
+      <div class="ach-icon">${a.icon}</div>
+      <div class="ach-main">
+        <div class="ach-title">${esc(t(a.tpl, { n: a.n }))}</div>
+        <div class="progress-bar" style="height:7px;margin-top:.45rem"><span style="width:${Math.round(cur / a.n * 100)}%"></span></div>
+        <div class="ach-sub">${ok ? "✓ " + esc(t("unlocked")) : `${cur} / ${a.n}`}</div>
+      </div>
+    </div>`).join("");
+  KCUI.icons();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="app" data-page="lessons">
+<main class="page">
+  <div class="page-head">
+    <div>
+      <a href="lessons.html" class="small"><i data-lucide="arrow-left"></i> <span data-i18n="backToLessons"></span></a>
+      <h1 id="title" style="margin-top:.4rem"></h1>
+      <p class="muted" id="goal"></p>
+    </div>
+    <button class="btn btn-ghost" id="restart" type="button"><i data-lucide="rotate-ccw"></i><span data-i18n="restart"></span> <span class="small muted">(Esc)</span></button>
+  </div>
+
+  <div id="play">
+    <div class="live-stats">
+      <span class="chip" id="wpmChip"><i data-lucide="gauge"></i><b id="sWpm">0</b>&nbsp;<span data-i18n="wpm"></span></span>
+      <span class="chip"><i data-lucide="target"></i><b id="sAcc">100</b>%</span>
+      <span class="chip"><i data-lucide="timer"></i><b id="sTime">0s</b></span>
+      <span class="chip" style="flex:1;min-width:160px"><span class="progress-bar" style="flex:1"><span id="sBar" style="width:0%"></span></span></span>
+    </div>
+    <div class="typing-box" id="box">
+      <div class="typing-text"></div>
+      <div class="typing-overlay" id="hint"><div><i data-lucide="keyboard" style="width:34px;height:34px"></i><br><span data-i18n="typeHere"></span></div></div>
+    </div>
+    <div id="kb"></div>
+  </div>
+
+  <div class="card result-card" id="result" hidden></div>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/typer.js"></script>
+<script>
+KCUI.boot().then((p) => {
+  const esc = KCUI.esc, G = KCGame, $ = (id) => document.getElementById(id);
+  let n = parseInt(new URLSearchParams(location.search).get("n"), 10);
+  if (isNaN(n) || n < 0) n = p.lessons_completed;
+  if (n > p.lessons_completed) { location.replace("lessons.html"); return; }
+  const m = G.lessonMeta(n);
+  document.title = `${t("lesson")} ${n + 1} — KeyClicker`;
+  $("title").innerHTML = `${m.icon} ${esc(t("lesson"))} ${n + 1}: ${esc(m.title)}`;
+  $("goal").innerHTML = `<span class="badge">${esc(t(m.stage))}</span> ${esc(m.targetWpm ? t("goalWpm", { acc: m.minAcc, wpm: m.targetWpm }) : t("goal", { acc: m.minAcc }))}`
+    + (m.keys ? ` · ${esc(t("keysFocus"))}: <code>${esc(m.keys.split("").join(" "))}</code>` : "");
+
+  const kb = KCKeyboard($("kb"), m.keys);
+  if (!KCUI.prefs.liveWpm) $("wpmChip").hidden = true;
+  let typer;
+
+  function start() {
+    $("result").hidden = true; $("play").hidden = false;
+    if (typer) typer.destroy();
+    $("box").querySelector(".typing-text").innerHTML = "";
+    $("hint").hidden = false;
+    ["sWpm", "sTime"].forEach((id) => ($(id).textContent = id === "sTime" ? "0s" : "0"));
+    $("sAcc").textContent = "100"; $("sBar").style.width = "0%";
+    typer = KCTyper($("box"), G.lessonText(n), {
+      onNext: (ch) => kb.highlight(ch),
+      onTick: (s) => { $("sWpm").textContent = s.wpm; $("sTime").textContent = KCUI.fmtTime(s.duration); },
+      onProgress: (s) => { $("hint").hidden = true; $("sAcc").textContent = s.accuracy; $("sBar").style.width = Math.round(s.pct * 100) + "%"; $("sWpm").textContent = s.wpm; },
+      onEscape: start,
+      onFinish: finish
+    });
+    typer.focus();
+  }
+
+  async function finish(s) {
+    const passed = s.accuracy >= m.minAcc && s.wpm >= m.targetWpm;
+    const beforeLevel = G.levelInfo(KCUI.profile.clickers).level;
+    let earned = 0;
+    try {
+      const res = await KCApi.saveResult({ lesson: n, wpm: s.wpm, accuracy: s.accuracy, duration: Math.round(s.duration), errors: s.errors, keyErrors: s.keyErrors, passed });
+      earned = res.earned; KCUI.profile = res.profile; KCUI.renderUserBits();
+    } catch (e) { KCUI.toast(esc(KCUI.errText(e)), "bad"); }
+    const afterLevel = G.levelInfo(KCUI.profile.clickers).level;
+    if (afterLevel > beforeLevel) KCUI.levelUp(afterLevel);
+
+    const fails = [];
+    if (s.accuracy < m.minAcc) fails.push(`${t("accuracy")} ${s.accuracy}% < ${m.minAcc}%`);
+    if (s.wpm < m.targetWpm) fails.push(`${t("wpm")} ${s.wpm} < ${m.targetWpm}`);
+    $("play").hidden = true;
+    const r = $("result"); r.hidden = false;
+    r.innerHTML = `
+      <div class="big-icon">${passed ? "🎉" : "💪"}</div>
+      <h2 style="justify-content:center">${esc(passed ? t("lessonComplete") : t("lessonFailed"))}</h2>
+      ${passed ? "" : `<p class="muted">${esc(fails.join(" · "))}</p>`}
+      <span class="badge badge-accent" style="font-size:1rem;padding:.4rem .9rem"><i data-lucide="mouse-pointer-click"></i>${esc(t("earned", { n: earned }))}</span>
+      <div class="result-stats">
+        <div class="stat"><span class="stat-label"><i data-lucide="gauge"></i>${esc(t("wpm"))}</span><span class="stat-value">${s.wpm}</span></div>
+        <div class="stat"><span class="stat-label"><i data-lucide="target"></i>${esc(t("accuracy"))}</span><span class="stat-value">${s.accuracy}%</span></div>
+        <div class="stat"><span class="stat-label"><i data-lucide="timer"></i>${esc(t("time"))}</span><span class="stat-value">${KCUI.fmtTime(s.duration)}</span></div>
+        <div class="stat"><span class="stat-label"><i data-lucide="x-circle"></i>${esc(t("errors"))}</span><span class="stat-value">${s.errors}</span></div>
+      </div>
+      <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-ghost" id="again" type="button"><i data-lucide="rotate-ccw"></i>${esc(passed ? t("retry") : t("tryAgain"))}</button>
+        ${passed ? `<a class="btn btn-primary" id="nextBtn" href="lesson.html?n=${n + 1}"><i data-lucide="arrow-right"></i>${esc(t("nextLesson"))} <span class="small">(Enter)</span></a>` : ""}
+        <a class="btn btn-soft" href="progress.html"><i data-lucide="chart-line"></i>${esc(t("progress"))}</a>
+      </div>`;
+    KCUI.icons();
+    $("again").addEventListener("click", start);
+    const onKey = (e) => {
+      if (e.key === "Enter" && passed) { location.href = "lesson.html?n=" + (n + 1); }
+      if (e.key === "Escape" || (e.key === "Enter" && !passed)) { document.removeEventListener("keydown", onKey); start(); }
+    };
+    document.addEventListener("keydown", onKey);
+    $("again").addEventListener("click", () => document.removeEventListener("keydown", onKey));
+  }
+
+  $("restart").addEventListener("click", start);
+  start();
+});
+</script>
+</body>
+</html>

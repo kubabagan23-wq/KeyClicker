@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Progress — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="app" data-page="progress">
+<main class="page">
+  <div class="page-head">
+    <div><h1><i data-lucide="chart-line"></i><span data-i18n="progressTitle"></span></h1><p class="muted" data-i18n="progressSub"></p></div>
+  </div>
+  <div class="grid grid-4" id="stats"></div>
+  <div class="grid grid-2" style="margin-top:1.1rem">
+    <div class="card"><h2><i data-lucide="gauge"></i><span data-i18n="wpmHistory"></span></h2><div class="chart-wrap"><canvas id="cWpm"></canvas></div></div>
+    <div class="card"><h2><i data-lucide="target"></i><span data-i18n="accuracyHistory"></span></h2><div class="chart-wrap"><canvas id="cAcc"></canvas></div></div>
+  </div>
+  <div class="grid grid-2" style="margin-top:1.1rem">
+    <div class="card"><h2><i data-lucide="lightbulb"></i><span data-i18n="tipsTitle"></span></h2><div id="tips"></div></div>
+    <div class="card"><h2><i data-lucide="keyboard"></i><span data-i18n="weakKeys"></span></h2><div id="weakList" style="margin-bottom:.6rem"></div><div id="kb"></div></div>
+  </div>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/typer.js"></script>
+<script>
+KCUI.boot().then(async (p) => {
+  const esc = KCUI.esc, $ = (id) => document.getElementById(id);
+  const [lessonRes, testRes] = await Promise.all([KCApi.getResults(500), KCApi.getTests(200)]);
+  const results = lessonRes.concat(testRes).sort((a, b) => a.created_at.localeCompare(b.created_at)); // oldest → newest, lessons + tests
+  const recent = results.slice(-15);
+  const avg = (arr, f) => (arr.length ? arr.reduce((s, r) => s + Number(f(r)), 0) / arr.length : 0);
+  const avgWpm = Math.round(avg(recent, (r) => r.wpm)), avgAcc = Math.round(avg(recent, (r) => r.accuracy) * 10) / 10;
+  const totalSec = results.reduce((s, r) => s + (r.duration_sec || 0), 0);
+
+  $("stats").innerHTML = [
+    ["gauge", t("avgWpm"), avgWpm], ["target", t("avgAccuracy"), avgAcc + "%"],
+    ["timer", t("totalTime"), KCUI.fmtTime(totalSec)], ["trophy", t("wins") + " / " + t("losses"), `${p.wins} / ${p.losses}`]
+  ].map(([i, l, v]) => `<div class="card stat"><span class="stat-label"><i data-lucide="${i}"></i>${esc(l)}</span><span class="stat-value">${esc(v)}</span></div>`).join("");
+
+  /* ---------- simple line chart ---------- */
+  function chart(canvas, values, opts = {}) {
+    const css = getComputedStyle(document.documentElement);
+    const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const c = canvas.getContext("2d"); c.scale(dpr, dpr);
+    const text = css.getPropertyValue("--muted").trim(), accent = css.getPropertyValue("--accent").trim(), grid = css.getPropertyValue("--border").trim();
+    c.font = "12px system-ui, sans-serif"; c.fillStyle = text;
+    if (values.length < 2) { c.textAlign = "center"; c.fillText(t("tipNoData"), w / 2, h / 2); return; }
+    const pad = { l: 36, r: 10, t: 10, b: 22 };
+    let min = opts.min ?? Math.min(...values), max = opts.max ?? Math.max(...values);
+    if (max - min < 5) { max += 3; min = Math.max(0, min - 3); }
+    const x = (i) => pad.l + (i / (values.length - 1)) * (w - pad.l - pad.r);
+    const y = (v) => pad.t + (1 - (v - min) / (max - min)) * (h - pad.t - pad.b);
+    c.strokeStyle = grid; c.lineWidth = 1; c.textAlign = "right"; c.textBaseline = "middle";
+    for (let g = 0; g <= 4; g++) {
+      const v = min + (max - min) * g / 4, yy = y(v);
+      c.beginPath(); c.moveTo(pad.l, yy); c.lineTo(w - pad.r, yy); c.stroke();
+      c.fillText(Math.round(v) + (opts.suffix || ""), pad.l - 6, yy);
+    }
+    const grad = c.createLinearGradient(0, pad.t, 0, h - pad.b);
+    grad.addColorStop(0, accent + "55"); grad.addColorStop(1, accent + "00");
+    c.beginPath(); values.forEach((v, i) => (i ? c.lineTo(x(i), y(v)) : c.moveTo(x(i), y(v))));
+    c.lineTo(x(values.length - 1), h - pad.b); c.lineTo(x(0), h - pad.b); c.closePath(); c.fillStyle = grad; c.fill();
+    c.beginPath(); values.forEach((v, i) => (i ? c.lineTo(x(i), y(v)) : c.moveTo(x(i), y(v))));
+    c.strokeStyle = accent; c.lineWidth = 2.5; c.lineJoin = "round"; c.stroke();
+    c.fillStyle = accent; values.forEach((v, i) => { if (values.length <= 30) { c.beginPath(); c.arc(x(i), y(v), 3, 0, 7); c.fill(); } });
+  }
+  const last = results.slice(-40);
+  const draw = () => { chart($("cWpm"), last.map((r) => r.wpm)); chart($("cAcc"), last.map((r) => Number(r.accuracy)), { min: Math.min(80, ...last.map((r) => Number(r.accuracy))), max: 100, suffix: "%" }); };
+  draw(); addEventListener("resize", draw);
+
+  /* ---------- weak keys ---------- */
+  const counts = {};
+  results.slice(-30).forEach((r) => Object.entries(r.key_errors || {}).forEach(([k, n]) => (counts[k] = (counts[k] || 0) + n)));
+  const weak = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $("weakList").innerHTML = weak.length
+    ? weak.map(([k, n]) => `<span class="badge" style="margin:.15rem"><code>${esc(k)}</code> × ${n}</span>`).join("")
+    : `<p class="muted">${esc(t("noWeakKeys"))}</p>`;
+  KCKeyboard($("kb")).heat(counts); $("kb").classList.add("compact");
+
+  /* ---------- tips ---------- */
+  const tips = [];
+  if (!results.length) tips.push(["play", "tipNoDataT", t("tipNoData")]);
+  else {
+    if (avgAcc < 93) tips.push(["turtle", "tipAccuracyT", t("tipAccuracy", { acc: avgAcc })]);
+    if (weak.length && weak[0][1] >= 3) tips.push(["crosshair", "tipWeakT", t("tipWeak", { keys: weak.slice(0, 3).map(([k]) => `"${k}"`).join(", ") })]);
+    if (avgWpm < 30 && avgAcc >= 93) tips.push(["zap", "tipSlowT", t("tipSlow")]);
+    const days = new Set(results.slice(-20).map((r) => r.created_at.slice(0, 10))).size;
+    if (results.length >= 5 && days <= 2) tips.push(["calendar-check", "tipConsistT", t("tipConsist")]);
+    if (avgWpm >= 40 && avgAcc >= 96) tips.push(["star", "tipGreatT", t("tipGreat")]);
+  }
+  tips.push(["armchair", "tipPostureT", t("tipPosture")]);
+  $("tips").innerHTML = tips.map(([icon, title, body]) => `<div class="tip"><div class="tip-icon"><i data-lucide="${icon}"></i></div><div><b>${esc(t(title))}</b><p>${esc(body)}</p></div></div>`).join("");
+  KCUI.icons();
+});
+</script>
+</body>
+</html>

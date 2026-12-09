@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Friends — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-layout="app" data-page="friends">
+<main class="page">
+  <div class="page-head">
+    <div><h1><i data-lucide="users"></i><span data-i18n="friendsTitle"></span></h1><p class="muted" data-i18n="friendsSub"></p></div>
+  </div>
+  <div class="card">
+    <div class="input-wrap"><i data-lucide="search"></i><input class="input" type="search" id="q" data-i18n-ph="searchUsers" autocomplete="off" maxlength="20"></div>
+    <div id="results" style="margin-top:.8rem"></div>
+  </div>
+  <div class="card" style="margin-top:1.1rem">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:.8rem">
+      <h2 style="margin:0"><i data-lucide="medal"></i><span data-i18n="leaderboard"></span></h2>
+      <div class="seg" id="lbTabs">
+        <button type="button" data-k="clickers" class="active" data-i18n="clickersTab"></button>
+        <button type="button" data-k="best_wpm" data-i18n="bestWpm"></button>
+        <button type="button" data-k="wins" data-i18n="wins"></button>
+      </div>
+    </div>
+    <div id="board"></div>
+  </div>
+  <div class="grid grid-2" style="margin-top:1.1rem">
+    <div class="card"><h2><i data-lucide="heart-handshake"></i><span data-i18n="yourFriends"></span> <span class="badge" id="friendCount">0</span></h2><div id="friends"></div></div>
+    <div>
+      <div class="card"><h2><i data-lucide="user-plus"></i><span data-i18n="pendingRequests"></span></h2><div id="incoming"></div></div>
+      <div class="card" style="margin-top:1.1rem"><h2><i data-lucide="send"></i><span data-i18n="sentRequests"></span></h2><div id="outgoing"></div></div>
+    </div>
+  </div>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then(async (p) => {
+  const esc = KCUI.esc, G = KCGame, $ = (id) => document.getElementById(id);
+  const compLevel = KC_CONFIG.UNLOCKS.competitions;
+  let friendships = [];
+
+  const row = (u, actions) => {
+    const li = G.levelInfo(u.clickers || 0);
+    return `<div class="user-row">${KCUI.avatarHTML(u.avatar, "md")}
+      <div class="ur-main"><div class="ur-name">${esc(u.username)}</div>
+        <div class="ur-sub">${esc(t("level"))} ${li.level}${u.win_streak > 0 ? ` · 🔥 ${u.win_streak}` : ""}</div></div>
+      <div class="ur-actions">${actions}</div></div>`;
+  };
+  const empty = (icon, key) => `<div class="empty"><i data-lucide="${icon}"></i>${esc(t(key))}</div>`;
+
+  async function load() {
+    friendships = await KCApi.getFriendships();
+    const friends = friendships.filter((f) => f.status === "accepted");
+    const incoming = friendships.filter((f) => f.status === "pending" && !f.outgoing);
+    const outgoing = friendships.filter((f) => f.status === "pending" && f.outgoing);
+    const canRace = G.levelInfo(KCUI.profile.clickers).level >= compLevel;
+    $("friendCount").textContent = friends.length;
+    $("friends").innerHTML = friends.length ? friends.map((f) => row(f.other, `
+      <button class="btn btn-primary btn-sm" data-a="challenge" data-uid="${esc(f.other.id)}" ${canRace ? "" : `title="${esc(t("needLevel", { l: compLevel }))}"`}><i data-lucide="${canRace ? "swords" : "lock"}"></i>${esc(t("challenge"))}</button>
+      <button class="btn btn-ghost btn-sm" data-a="unfriend" data-id="${f.id}" data-name="${esc(f.other.username)}" aria-label="${esc(t("unfriend"))}"><i data-lucide="user-minus"></i></button>`)).join("") : empty("users", "noFriends");
+    $("incoming").innerHTML = incoming.length ? incoming.map((f) => row(f.other, `
+      <button class="btn btn-primary btn-sm" data-a="accept" data-id="${f.id}" data-name="${esc(f.other.username)}"><i data-lucide="check"></i>${esc(t("accept"))}</button>
+      <button class="btn btn-ghost btn-sm" data-a="decline" data-id="${f.id}"><i data-lucide="x"></i>${esc(t("decline"))}</button>`)).join("") : empty("inbox", "noNotifications");
+    $("outgoing").innerHTML = outgoing.length ? outgoing.map((f) => row(f.other, `
+      <button class="btn btn-ghost btn-sm" data-a="cancel" data-id="${f.id}"><i data-lucide="x"></i>${esc(t("cancelRequest"))}</button>`)).join("") : empty("send", "noNotifications");
+    renderBoard(friends.map((f) => f.other));
+    KCUI.icons();
+    search();
+  }
+
+  /* ---------- friends leaderboard ---------- */
+  let boardKey = "clickers", boardPeople = [];
+  function renderBoard(people) {
+    if (people) boardPeople = people;
+    const me = KCUI.profile;
+    const all = boardPeople.concat([{ id: me.id, username: me.username, avatar: me.avatar, clickers: me.clickers, best_wpm: me.best_wpm, wins: me.wins, me: true }])
+      .sort((a, b) => (b[boardKey] || 0) - (a[boardKey] || 0));
+    const medal = ["🥇", "🥈", "🥉"];
+    const unit = boardKey === "clickers" ? t("clickers") : boardKey === "best_wpm" ? t("wpm") : t("wins").toLowerCase();
+    $("board").innerHTML = boardPeople.length ? all.map((u, i) => `
+      <div class="user-row" style="${u.me ? "outline:2px solid var(--accent)" : ""}">
+        <span style="width:2rem;text-align:center;font-weight:800;font-size:1.1rem">${medal[i] || i + 1}</span>
+        ${KCUI.avatarHTML(u.avatar, "md")}
+        <div class="ur-main"><div class="ur-name">${esc(u.me ? t("you") + " (" + u.username + ")" : u.username)}</div><div class="ur-sub">${esc(t("level"))} ${G.levelInfo(u.clickers || 0).level}</div></div>
+        <b style="font-size:1.1rem">${(u[boardKey] || 0).toLocaleString()} <span class="small muted">${esc(unit)}</span></b>
+      </div>`).join("") : empty("medal", "noFriends");
+    KCUI.icons();
+  }
+  $("lbTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    boardKey = b.dataset.k; $("lbTabs").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b)); renderBoard();
+  });
+
+  let st;
+  async function search() {
+    const q = $("q").value.trim();
+    if (!q) { $("results").innerHTML = ""; return; }
+    const list = await KCApi.searchUsers(q);
+    if (!list.length) { $("results").innerHTML = empty("search-x", "noResults"); KCUI.icons(); return; }
+    $("results").innerHTML = list.map((u) => {
+      const f = friendships.find((x) => x.other.id === u.id);
+      let action;
+      if (!f && u.allow_friend_requests === false) action = `<span class="badge"><i data-lucide="user-x"></i>${esc(t("notAccepting"))}</span>`;
+      else if (!f) action = `<button class="btn btn-primary btn-sm" data-a="add" data-uid="${esc(u.id)}" data-name="${esc(u.username)}"><i data-lucide="user-plus"></i>${esc(t("add"))}</button>`;
+      else if (f.status === "accepted") action = `<span class="badge"><i data-lucide="check"></i>${esc(t("friends"))}</span>`;
+      else if (f.outgoing) action = `<span class="badge"><i data-lucide="clock"></i>${esc(t("requested"))}</span>`;
+      else action = `<button class="btn btn-primary btn-sm" data-a="accept" data-id="${f.id}" data-name="${esc(u.username)}"><i data-lucide="check"></i>${esc(t("accept"))}</button>`;
+      return row(u, action);
+    }).join("");
+    KCUI.icons();
+  }
+  $("q").addEventListener("input", () => { clearTimeout(st); st = setTimeout(search, 250); });
+
+  const fid = (id) => String(id);
+  document.querySelector("main").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const a = b.dataset.a, name = b.dataset.name;
+    try {
+      if (a === "add") {
+        b.disabled = true;
+        const r = await KCApi.sendFriendRequest(b.dataset.uid);
+        KCUI.toast(r && r.autoAccepted ? t("friendAdded", { name: esc(name) }) : t("requestSent", { name: esc(name) }));
+      }
+      if (a === "accept") { await KCApi.acceptFriend(fid(b.dataset.id)); KCUI.toast(t("friendAdded", { name: esc(name) })); }
+      if (a === "decline" || a === "cancel") await KCApi.removeFriendship(fid(b.dataset.id));
+      if (a === "unfriend") {
+        if (!(await KCUI.modal({ title: t("unfriend"), body: esc(t("unfriendConfirm", { name })), icon: "user-minus", confirm: t("unfriend"), danger: true }))) return;
+        await KCApi.removeFriendship(fid(b.dataset.id)); KCUI.toast(t("unfriended", { name: esc(name) }));
+      }
+      if (a === "challenge") {
+        if (G.levelInfo(KCUI.profile.clickers).level < compLevel) { KCUI.toast(t("needLevel", { l: compLevel }), "info"); return; }
+        location.href = "competitions.html?vs=" + encodeURIComponent(b.dataset.uid); return;
+      }
+    } catch (ex) { KCUI.toast(esc(KCUI.errText(ex)), "bad"); }
+    await load(); KCUI.refreshNotifications();
+  });
+  document.addEventListener("kc:changed", load);
+  load();
+});
+</script>
+</body>
+</html>
