@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transactions — KeyClicker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .tx-amt { font-weight: 800; white-space: nowrap; display: inline-flex; align-items: center; gap: .25rem; }
+    .tx-amt svg { width: 15px; height: 15px; }
+    .tx-amt.in { color: var(--good); }
+    .tx-amt.out { color: var(--bad, #ff7b7b); }
+    .tx-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; background: var(--bg-deep); }
+    .tx-icon svg { width: 18px; height: 18px; }
+    .tx-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  </style>
+</head>
+<body data-layout="app" data-page="transactions">
+<main class="page">
+  <div class="page-head">
+    <div><h1><i data-lucide="receipt"></i><span data-i18n="transactions"></span></h1><p class="muted" data-i18n="txSub"></p></div>
+  </div>
+  <div class="grid grid-3" id="stats"></div>
+  <div class="card" style="margin-top:1.1rem">
+    <div class="tx-head">
+      <div class="seg" id="filter">
+        <button type="button" class="active" data-f="all" data-i18n="txAll"></button>
+        <button type="button" data-f="in" data-i18n="txIn"></button>
+        <button type="button" data-f="out" data-i18n="txOut"></button>
+      </div>
+      <a class="btn btn-soft btn-sm" href="shop.html"><i data-lucide="shopping-bag"></i><span data-i18n="shop"></span></a>
+    </div>
+    <div id="list"><div class="empty"><i data-lucide="loader"></i></div></div>
+  </div>
+</main>
+<script src="js/vendor/lucide.min.js"></script>
+<script src="js/vendor/appwrite.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+KCUI.boot().then(async (p) => {
+  const esc = KCUI.esc, G = KCGame, $ = (id) => document.getElementById(id);
+  const modeLabel = (id) => {
+    const m = G.TEST_MODES.find((x) => x.id === id); if (!m) return id;
+    return m.kind === "time" ? t("minTest", { n: m.minutes }) : t(m.pages === 1 ? "pageTest1" : "pageTestN", { n: m.pages });
+  };
+  const [lessons, tests] = await Promise.all([
+    KCApi.getResults(500).catch(() => []), KCApi.getTests(500).catch(() => [])
+  ]);
+  const purchases = p.purchases || [];
+  const spent = p.clickers_spent || 0;
+  const logged = purchases.reduce((s, x) => s + x.price, 0);
+
+  const tx = [];
+  lessons.filter((r) => r.clickers_earned > 0).forEach((r) => tx.push({ dir: "in", amt: r.clickers_earned, at: r.created_at, icon: "graduation-cap", label: t("txLesson", { n: r.lesson_index + 1 }) }));
+  tests.filter((r) => r.clickers_earned > 0).forEach((r) => tx.push({ dir: "in", amt: r.clickers_earned, at: r.created_at, icon: "timer", label: t("txTest", { mode: modeLabel(r.mode) }) }));
+  purchases.forEach((x) => tx.push({ dir: "out", amt: x.price, at: x.at, icon: "shopping-bag", label: t("txBought", { item: t("item_" + x.item) }) }));
+  tx.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  if (spent > logged) tx.push({ dir: "out", amt: spent - logged, at: null, icon: "history", label: t("txEarlier") });
+
+  const stat = (icon, key, val, color) => `<div class="card stat"><span class="stat-label"><i data-lucide="${icon}"></i>${esc(t(key))}</span><span class="stat-value" ${color ? `style="color:${color}"` : ""}>${val.toLocaleString()}</span></div>`;
+  $("stats").innerHTML = stat("mouse-pointer-click", "spendable", G.balance(p)) + stat("arrow-down-left", "totalEarned", p.clickers, "var(--good)") + stat("arrow-up-right", "totalSpent", spent);
+
+  let filter = "all";
+  function render() {
+    const rows = tx.filter((x) => filter === "all" || x.dir === filter);
+    $("list").innerHTML = rows.length ? `<ul class="activity">${rows.map((x) => `
+      <li><span class="tx-icon"><i data-lucide="${x.icon}"></i></span>
+        <span style="flex:1;min-width:0"><b>${esc(x.label)}</b>${x.at ? `<div class="small muted">${esc(KCUI.timeAgo(x.at))}</div>` : ""}</span>
+        <span class="tx-amt ${x.dir}">${x.dir === "in" ? "+" : "−"}${x.amt.toLocaleString()}<i data-lucide="mouse-pointer-click"></i></span></li>`).join("")}</ul>`
+      : `<div class="empty"><i data-lucide="receipt"></i>${esc(t("txNone"))}</div>`;
+    KCUI.icons();
+  }
+  $("filter").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-f]"); if (!b) return;
+    filter = b.dataset.f;
+    $("filter").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+    render();
+  });
+  render();
+});
+</script>
+</body>
+</html>

@@ -45,7 +45,8 @@ KCUI.boot().then(async (p) => {
     </div>
 
     <div class="grid grid-4" style="margin-top:1.1rem">
-      <div class="card stat"><span class="stat-label"><i data-lucide="mouse-pointer-click"></i>${esc(t("totalClickers"))}</span><span class="stat-value">${p.clickers.toLocaleString()}</span></div>
+      <div class="card stat"><span class="stat-label"><i data-lucide="mouse-pointer-click"></i>${esc(t("spendable"))}</span><span class="stat-value">${G.balance(p).toLocaleString()}</span>
+        <a class="small muted" href="transactions.html">${esc(t("earnedTotal", { n: p.clickers.toLocaleString() }))}</a></div>
       <div class="card stat"><span class="stat-label"><i data-lucide="gauge"></i>${esc(t("bestWpm"))}</span><span class="stat-value">${p.best_wpm}</span></div>
       <div class="card stat"><span class="stat-label"><i data-lucide="calendar-check"></i>${esc(t("dailyStreak"))}</span><span class="stat-value">${G.dailyStreak(p)} <span class="small muted">${esc(t(G.dailyStreak(p) === 1 ? "dayShortOne" : "daysShort"))}</span></span>
         <span class="small" style="color:${G.practicedToday(p) ? "var(--good)" : "var(--muted)"}">${esc(G.practicedToday(p) ? t("practicedToday") : t("practiceToKeep"))}</span></div>

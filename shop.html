@@ -30,6 +30,7 @@
   <div class="card wallet">
     <div><div class="small muted" data-i18n="spendable"></div><div class="wallet-amt"><i data-lucide="mouse-pointer-click"></i><span id="bal">0</span></div></div>
     <p class="muted small" style="flex:1;min-width:220px;margin:0" data-i18n="shopNote"></p>
+    <a class="btn btn-soft btn-sm" href="transactions.html"><i data-lucide="receipt"></i><span data-i18n="transactions"></span></a>
   </div>
   <div id="sections"></div>
 </main>
@@ -88,6 +89,7 @@ KCUI.boot().then(() => {
           body: esc(t("buyConfirm", { item: t("item_" + i.id), n: i.price.toLocaleString() })) });
         if (!yes) return;
         KCUI.profile = await KCApi.buyItem(i.id);
+        KCUI.renderUserBits();
         KCUI.sound("done"); KCUI.toast(t("bought", { item: esc(t("item_" + i.id)) }));
         if (i.type === "car") await KCUI.setPref("car", i.id);
       }
