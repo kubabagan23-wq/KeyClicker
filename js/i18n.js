@@ -1039,3 +1039,20 @@ window.tWins = (n) => n + " " + t(n === 1 ? "winShortOne" : "winsShort");
   };
   for (const l in V) K.forEach((k, i) => (window.KC_I18N[l][k] = V[l][i]));
 })();
+
+/* ---------- Transactions page (added in v1.6) ---------- */
+(function () {
+  const K = ["transactions", "txSub", "txAll", "txIn", "txOut", "txLesson", "txTest", "txBought", "txEarlier", "txNone", "earnedTotal", "balanceTip", "totalEarned", "totalSpent"];
+  const V = {
+    en: ["Transactions", "Every clicker you've earned and spent.", "All", "Earned", "Spent", "Lesson {n}", "Typing test: {mode}", "Bought: {item}", "Earlier purchases", "No transactions yet. Finish a lesson to earn clickers!", "{n} earned in total", "{n} to spend · {t} earned in total", "Total earned", "Total spent"],
+    es: ["Transacciones", "Todos los clickers que has ganado y gastado.", "Todo", "Ganado", "Gastado", "Lección {n}", "Prueba: {mode}", "Comprado: {item}", "Compras anteriores", "Aún no hay transacciones. ¡Completa una lección para ganar clickers!", "{n} ganados en total", "{n} para gastar · {t} ganados en total", "Total ganado", "Total gastado"],
+    fr: ["Transactions", "Tous les clickers gagnés et dépensés.", "Tout", "Gagné", "Dépensé", "Leçon {n}", "Test : {mode}", "Acheté : {item}", "Achats précédents", "Aucune transaction pour l'instant. Terminez une leçon pour gagner des clickers !", "{n} gagnés au total", "{n} à dépenser · {t} gagnés au total", "Total gagné", "Total dépensé"],
+    it: ["Transazioni", "Tutti i clickers guadagnati e spesi.", "Tutto", "Guadagnati", "Spesi", "Lezione {n}", "Test: {mode}", "Acquistato: {item}", "Acquisti precedenti", "Nessuna transazione. Completa una lezione per guadagnare clickers!", "{n} guadagnati in totale", "{n} da spendere · {t} guadagnati in totale", "Totale guadagnato", "Totale speso"],
+    pl: ["Transakcje", "Wszystkie zdobyte i wydane clickers.", "Wszystko", "Zdobyte", "Wydane", "Lekcja {n}", "Test: {mode}", "Kupiono: {item}", "Wcześniejsze zakupy", "Brak transakcji. Ukończ lekcję, aby zdobyć clickers!", "Łącznie zdobyto {n}", "{n} do wydania · łącznie zdobyto {t}", "Łącznie zdobyte", "Łącznie wydane"],
+    ru: ["Транзакции", "Все заработанные и потраченные кликеры.", "Все", "Заработано", "Потрачено", "Урок {n}", "Тест: {mode}", "Куплено: {item}", "Ранние покупки", "Пока нет транзакций. Пройдите урок, чтобы заработать кликеры!", "Всего заработано: {n}", "{n} можно потратить · всего заработано {t}", "Всего заработано", "Всего потрачено"],
+    uk: ["Транзакції", "Усі зароблені й витрачені клікери.", "Усі", "Зароблено", "Витрачено", "Урок {n}", "Тест: {mode}", "Куплено: {item}", "Попередні покупки", "Поки немає транзакцій. Пройдіть урок, щоб заробити клікери!", "Усього зароблено: {n}", "{n} можна витратити · усього зароблено {t}", "Усього зароблено", "Усього витрачено"],
+    hi: ["लेन-देन", "आपके कमाए और ख़र्च किए सभी क्लिकर्स।", "सभी", "कमाए", "ख़र्च किए", "पाठ {n}", "टेस्ट: {mode}", "ख़रीदा: {item}", "पुरानी ख़रीदारी", "अभी कोई लेन-देन नहीं। क्लिकर्स कमाने के लिए एक पाठ पूरा करें!", "कुल {n} कमाए", "{n} ख़र्च के लिए · कुल {t} कमाए", "कुल कमाए", "कुल ख़र्च"],
+    zh: ["交易记录", "你赚取和花费的所有点击币。", "全部", "收入", "支出", "第 {n} 课", "测试：{mode}", "购买：{item}", "更早的购买", "还没有交易记录。完成一节课来赚取点击币吧！", "累计赚取 {n}", "可用 {n} · 累计赚取 {t}", "累计收入", "累计支出"]
+  };
+  for (const lang in V) K.forEach((k, i) => (window.KC_I18N[lang][k] = V[lang][i]));
+})();

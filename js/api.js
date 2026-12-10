@@ -217,7 +217,8 @@
         const p = await api.getProfile(true), owned = p.owned || [];
         if (!owned.includes(id)) {
           if (p.clickers - (p.clickers_spent || 0) < item.price) throw err("notEnough");
-          await writeProfile({ ...p, owned: owned.concat(id), clickers_spent: (p.clickers_spent || 0) + item.price });
+          const purchases = (p.purchases || []).concat({ item: id, price: item.price, at: now() });
+          await writeProfile({ ...p, owned: owned.concat(id), clickers_spent: (p.clickers_spent || 0) + item.price, purchases });
         }
         return api.getProfile(true);
       },
@@ -498,7 +499,8 @@
         if (!item) throw new Error("Unknown item");
         if (!u.owned.includes(id)) {
           if (u.clickers - u.clickers_spent < item.price) throw err("notEnough");
-          u.owned.push(id); u.clickers_spent += item.price; save(d);
+          u.owned.push(id); u.clickers_spent += item.price;
+          (u.purchases = u.purchases || []).push({ item: id, price: item.price, at: now() }); save(d);
         }
         return api.getProfile();
       },

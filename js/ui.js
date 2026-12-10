@@ -355,6 +355,7 @@
     { page: "friends", href: "friends.html", icon: "users", key: "friends" },
     { page: "competitions", href: "competitions.html", icon: "trophy", key: "competitions", unlock: "competitions" },
     { page: "shop", href: "shop.html", icon: "shopping-bag", key: "shop" },
+    { page: "transactions", href: "transactions.html", icon: "receipt", key: "transactions" },
     { page: "settings", href: "settings.html", icon: "settings", key: "settings" }
   ];
 
@@ -366,7 +367,7 @@
     slot.innerHTML = `
       <span class="chip daily ${today ? "on" : ""}" title="${UI.esc(t("dailyStreakTip", { n: daily }))}"><i data-lucide="calendar-check"></i>${daily}<span class="chip-label hide-sm">${UI.esc(t(daily === 1 ? "dayShortOne" : "daysShort"))}</span></span>
       ${p.win_streak > 0 ? `<span class="chip streak" title="${UI.esc(t("winStreakTip", { n: p.win_streak }))}"><i data-lucide="trophy"></i>${p.win_streak}<span class="chip-label hide-sm">${UI.esc(t(p.win_streak === 1 ? "winShortOne" : "winsShort"))}</span></span>` : ""}
-      <span class="chip level" title="${UI.esc(t("toNextLevel", { n: li.toNext, l: li.level + 1 }))}"><span class="lvl">${UI.esc(t("level"))} ${li.level}</span><span class="clk"><i data-lucide="mouse-pointer-click"></i>${p.clickers.toLocaleString()}</span></span>`;
+      <span class="chip level" title="${UI.esc(t("toNextLevel", { n: li.toNext, l: li.level + 1 }))}"><span class="lvl">${UI.esc(t("level"))} ${li.level}</span><a class="clk" href="transactions.html" title="${UI.esc(t("balanceTip", { n: G.balance(p).toLocaleString(), t: p.clickers.toLocaleString() }))}" style="color:inherit;text-decoration:none"><i data-lucide="mouse-pointer-click"></i>${G.balance(p).toLocaleString()}</a></span>`;
     const chip = UI.$("#kc-userchip");
     chip.innerHTML = `${UI.avatarHTML(p.avatar)}<span class="uname">${UI.esc(p.username)}</span><i data-lucide="chevron-down" class="hide-sm"></i>`;
     UI.$$(".sidebar a[data-unlock]").forEach((a) => {
@@ -405,6 +406,7 @@
           <div class="dropdown" id="kc-usermenu">
             <a href="settings.html"><i data-lucide="settings"></i><span data-i18n="settings"></span></a>
             <a href="progress.html"><i data-lucide="chart-line"></i><span data-i18n="progress"></span></a>
+            <a href="transactions.html"><i data-lucide="receipt"></i><span data-i18n="transactions"></span></a>
             <button type="button" data-act="logout"><i data-lucide="log-out"></i><span data-i18n="logout"></span></button>
           </div>
         </div>
