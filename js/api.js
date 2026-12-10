@@ -22,7 +22,7 @@
     const account = new A.Account(client), tdb = new A.TablesDB(client), Q = A.Query, P = A.Permission, R = A.Role;
     let rt = null; const realtime = () => (rt = rt || new A.Realtime(client));
     const DB = C.databaseId;
-    const T = { profiles: "profiles", usernames: "usernames", results: "results", friendships: "friendships", matches: "matches" };
+    const T = Object.assign({ profiles: "profiles", usernames: "usernames", results: "results", friendships: "friendships", matches: "matches" }, C.tables || {});
     const now = () => new Date().toISOString();
     const lower = (s) => String(s || "").trim().toLowerCase();
     const J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };

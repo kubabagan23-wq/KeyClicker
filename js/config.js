@@ -9,9 +9,17 @@
    =========================================================== */
 window.KC_CONFIG = {
   APPWRITE: {
-    endpoint: "https://cloud.appwrite.io/v1",   // use the endpoint shown in your project settings
-    projectId: "YOUR_PROJECT_ID",
-    databaseId: "keyclicker"                    // the Database ID you create
+    endpoint: "https://nyc.cloud.appwrite.io/v1",
+    projectId: "6b19faa7000008cd26ca",
+    databaseId: "keyclicker",          // the Database ID (shown next to the database name)
+    // Table IDs (shown next to each table's name in Appwrite)
+    tables: {
+      profiles: "profiles",
+      usernames: "usernames",
+      results: "results",
+      friendships: "friendships",
+      matches: "matches"
+    }
   },
 
   SUPPORT_EMAIL: "supportkeyclicker@gmail.com",
